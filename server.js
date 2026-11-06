@@ -3,15 +3,44 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const querystring = require("querystring");
+const crypto = require("crypto");
 
 // storing registered users
 const users = [];
+
+// storing active user sessions
+const sessions = {};
+
+// gets the session id from the browser cookie
+function getSession(req) {
+
+    // gets the cookies sent by the browser
+    const cookies = req.headers.cookie || "";
+
+    // looks for the session id cookie
+    const sessionCookie = cookies
+        .split("; ")
+        .find(cookie => cookie.startsWith("sessionId="));
+
+    // returns the session id if one exists
+    if (sessionCookie) {
+        return sessionCookie.split("=")[1];
+    }
+
+    return null;
+}
 
 // creates web server
 const server = http.createServer((req, res) => {
 
     // gets the requested url without any query parameters
     const requestedUrl = new URL(req.url, "http://localhost").pathname;
+
+    // gets the current session id
+    const sessionId = getSession(req);
+
+    // gets the logged in user from the session
+    const currentUser = sessions[sessionId];
 
     // handles the register form
     if (req.method === "POST" && requestedUrl === "/register") {
@@ -98,21 +127,97 @@ const server = http.createServer((req, res) => {
                     user.password === password
             );
 
-            // sends response based on login attempt
-            res.writeHead(200, { "Content-Type": "text/html" });
-
+            // checks whether the login information is correct
             if (foundUser) {
-                res.end(`
-                    <h1>You have logged in successfully</h1>
-                    <a href="/login.html">Go back to login page</a>
-                `);
+
+                // creates a unique session id
+                const newSessionId = crypto.randomUUID();
+
+                // stores the username in the session
+                sessions[newSessionId] = foundUser.username;
+
+                // sends the session id to the browser as a cookie
+                res.writeHead(302, {
+                    "Set-Cookie": `sessionId=${newSessionId}; HttpOnly; Path=/; SameSite=Lax`,
+                    "Location": "/profile"
+                });
+
+                // sends the user to their profile page
+                res.end();
+
             } else {
+
+                // displays an error if login information is incorrect
+                res.writeHead(401, { "Content-Type": "text/html" });
+
                 res.end(`
                     <h1>The login credentials are incorrect</h1>
                     <a href="/login.html">Try logging in again</a>
                 `);
             }
         });
+
+        return;
+    }
+
+    // displays the profile page
+    else if (req.method === "GET" && requestedUrl === "/profile") {
+
+        // checks whether the user has an active session
+        if (!currentUser) {
+            res.writeHead(302, {
+                "Location": "/login.html"
+            });
+
+            return res.end();
+        }
+
+        // displays the username stored in the session
+        res.writeHead(200, { "Content-Type": "text/html" });
+
+        res.end(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>My Profile | Ruby's Fragrance</title>
+            </head>
+            <body>
+                <h1>My Profile</h1>
+
+                <h2>Welcome back, ${escapeHtml(currentUser)}!</h2>
+
+                <p>You are currently logged in.</p>
+
+                <a href="/index.html">Return to Home</a>
+
+                <br><br>
+
+                <a href="/logout">Logout</a>
+            </body>
+            </html>
+        `);
+
+        return;
+    }
+
+    // handles user logout
+    else if (req.method === "GET" && requestedUrl === "/logout") {
+
+        // checks whether the user has an active session
+        if (sessionId && sessions[sessionId]) {
+
+            // destroys the user's session
+            delete sessions[sessionId];
+        }
+
+        // removes the session cookie from the browser
+        res.writeHead(302, {
+            "Set-Cookie": "sessionId=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax",
+            "Location": "/login.html"
+        });
+
+        // sends the user back to the login page
+        res.end();
 
         return;
     }
@@ -194,6 +299,17 @@ const server = http.createServer((req, res) => {
         res.end("<h1>Method not allowed</h1>");
     }
 });
+
+// escapes special characters before displaying a username in HTML
+function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
 
 // server starts at port 3000
 server.listen(3000, () => {
