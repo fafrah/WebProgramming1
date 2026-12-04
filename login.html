@@ -1,46 +1,111 @@
-<!-- Farhiya Afrah -->
- 
+<!--
+Farhiya Afrah
+Login Page
+Ruby's Fragrance
+-->
 
-<!--Boilerplate provided by VSCode -->
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
+
+    <!--Link to external stylesheet-->
+    <link rel="stylesheet" type="text/css" href="main.css">
+
+    <title>Login | Ruby's Fragrance</title>
 </head>
-
 <body>
-    <!-- login page main heading -->
-    <h1>Login to Your Account</h1>
 
-    <!-- sends username and password to the /login -->
-    <form action="/login" method="POST">
+    <!--The website header-->
+    <header class="site-header">
 
-        <!-- user types username -->
-        <label for="username">Username:</label>
+        <!--The website title-->
+        <a class="site-logo" href="index.html">Ruby's Fragrance</a>
 
-        <!-- username field -->
-        <input type="text" id="username" name="username" required>
-        <br><br>
+        <!--Navigation to the other pages-->
+        <nav class="main-nav">
+            <a href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="products.html">Shop Fragrances</a>
+            <a href="contact.html">Contact</a>
+            <a href="/register.html">Register</a>
+            <a class="active" href="/login.html">Login</a>
+            <a href="/profile">My Profile</a>
+            <a href="/dashboard.html">Manage Posts</a>
 
-        <!-- where the user enters password -->
-        <label for="password">Password:</label>
+            <!--Dark mode button-->
+            <button id="theme_toggler">☾</button>
+        </nav>
 
-        <!-- hides password as the user is typing it -->
-        <input type="password" id="password" name="password" required>
-        <br><br>
+    </header>
 
-        <!-- sends the form to /login  -->
-        <button type="submit">Login</button>
-    </form>
+    <!--The main content-->
+    <main class="account-page">
 
-    <!-- link back to login -->
-    <p><a href="/login.html">Go back to the login page</a></p>
+        <!--The login form section-->
+        <section class="account-card">
 
-    <!-- link to register if they don't have an account -->
-    <p>Don't have an account? <a href="/register.html">Register here</a></p>
+            <p class="small-heading">WELCOME BACK</p>
+
+            <h1>Login to Your Account</h1>
+
+            <p class="account-description">
+                Sign in to access your Ruby's Fragrance account.
+            </p>
+
+            <!--Sends username and password to the /login route-->
+            <form action="/login" method="POST">
+
+                <!--Username field-->
+                <label for="username">Username</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Enter your username"
+                    required
+                >
+
+                <!--Password field-->
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    required
+                >
+
+                <!--Sends the form to /login-->
+                <button type="submit" class="account-button">
+                    Login
+                </button>
+
+            </form>
+
+            <!--Link to the registration page-->
+            <p class="account-link">
+                Don't have an account?
+                <a href="/register.html">Register here</a>
+            </p>
+
+            <!--Link back to the homepage-->
+            <p class="account-link">
+                <a href="index.html">Return to Home</a>
+            </p>
+
+        </section>
+
+    </main>
+
+    <!--The website footer-->
+    <footer class="site-footer">
+        <p>&copy; 2026 Ruby's Fragrance. All Rights Reserved.</p>
+    </footer>
+
+    <!--Link to JavaScript-->
+    <script src="theme.js"></script>
 
 </body>
 </html>

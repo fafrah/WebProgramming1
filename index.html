@@ -4,73 +4,151 @@ Home Page + Layout
 10/8/26
 -->
 
-<!--Boilerplate provided by VSCode-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <!--Link to external stylesheet-->
     <link rel="stylesheet" type="text/css" href="main.css">
+
     <title>Ruby's Fragrance</title>
 </head>
 <body>
 
-    <!--The title heading-->
-    <h1>Ruby's Fragrance</h1>
+    <!--The website header-->
+    <header class="site-header">
 
-    <!--Navigation to the other sites-->
-    <nav>
-        <h2>Navigation</h2>
+        <!--The website title-->
+        <a class="site-logo" href="index.html">Ruby's Fragrance</a>
 
-        <a href="index.html">Home</a>
-        <a href="about.html">About Us</a>
-        <a href="products.html">Products</a>
-        <a href="contact.html">Contact</a>
-        <!-- Link to the registration page -->
-        <a href="/register.html">Register</a>
-        <!-- Link to the login page -->
-        <a href="/login.html">Login</a>
-        <!-- allows the users to access profile -->
-        <a href="/profile">My Profile</a>
+        <!--Navigation to the other pages-->
+        <nav class="main-nav">
+            <a class="active" href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="products.html">Shop Fragrances</a>
+            <a href="contact.html">Contact</a>
+            <a href="/register.html">Register</a>
+            <a href="/login.html">Login</a>
+            <a href="/profile">My Profile</a>
+            <a href="/dashboard.html">Manage Posts</a>
 
-        <!--Dark mode button-->
-        <button id="theme_toggler">☾ Dark Mode</button>
+            <!--Dark mode button-->
+            <button id="theme_toggler">☾</button>
+        </nav>
 
-
-    </nav>
+    </header>
 
     <!--The main content-->
-    <main>
+    <main class="home-page">
 
-        <!--The welcome heading-->
-        <h2>Welcome to Ruby's Fragrance</h2>
-        <hr>
+        <!--The welcome section-->
+        <section class="hero-section">
 
-        <!--Introduction-->
-        <p>
-            Find a fragrance that matches your personality and style.
-            At Ruby's Fragrance, we believe that every scent has a story
-            and every fragrance can create a special memory.
-        </p>
+            <!--The welcome text-->
+            <div class="hero-content">
+                <p class="small-heading">A SCENT THAT TELLS YOUR STORY</p>
 
-        <!--Featured heading-->
-        <h3>Find Your Signature Scent</h3>
+                <h1>Discover Your <span>Signature</span> Scent.</h1>
 
-        <p>
-            Whether you enjoy sweet, fresh, floral, or warm scents,
-            we have fragrances for different tastes and occasions.
-            Explore our collection and find a scent that feels like you.
-        </p>
+                <p class="hero-description">
+                    Find a fragrance that reflects your personality.
+                    From fresh and floral to warm and sweet, discover
+                    scents made to leave a lasting impression.
+                </p>
 
-        <!--Link to the products page-->
-        <p>
-            <a href="products.html">Explore Our Fragrances</a>
-        </p>
+                <!--Link to the products page-->
+                <a class="primary-button" href="products.html">
+                    Explore Our Collection
+                </a>
+            </div>
+
+            <!--The featured perfume image-->
+            <div class="hero-image">
+                <img src="https://media.istockphoto.com/id/860801382/photo/perfume-spraying-on-purple-background.jpg?s=612x612&w=0&k=20&c=Iu8zrbZcyOiPSi9-Snq-LABgcAQWLIMv5xqQlyGlvMs="
+                     alt="Elegant perfume bottle">
+            </div>
+
+        </section>
+
+        <!--The fragrance introduction-->
+        <section class="intro-section">
+            <p class="small-heading">THE RUBY'S EXPERIENCE</p>
+
+            <h2>More Than Just a Fragrance</h2>
+
+            <p>
+                At Ruby's Fragrance, we believe every scent has a story.
+                The right fragrance can bring back memories, express
+                your style, and make every moment feel special.
+            </p>
+        </section>
+
+        <!--The scent categories-->
+        <section class="scent-section">
+
+            <p class="small-heading">FIND YOUR FAVORITE</p>
+
+            <h2>Explore By Scent</h2>
+
+            <div class="scent-categories">
+
+                <a href="products.html#floral" class="scent-category">
+                    <span>✿</span>
+                    <h3>Floral</h3>
+                    <p>Soft, romantic, and elegant</p>
+                </a>
+
+                <a href="products.html#fresh" class="scent-category">
+                    <span>❋</span>
+                    <h3>Fresh</h3>
+                    <p>Clean, bright, and refreshing</p>
+                </a>
+
+                <a href="products.html#sweet" class="scent-category">
+                    <span>♡</span>
+                    <h3>Sweet</h3>
+                    <p>Warm, playful, and inviting</p>
+                </a>
+
+                <a href="products.html#woody" class="scent-category">
+                    <span>✧</span>
+                    <h3>Woody</h3>
+                    <p>Rich, deep, and sophisticated</p>
+                </a>
+
+            </div>
+
+        </section>
+
+        <!--The featured collection-->
+        <section class="home-featured">
+
+            <div>
+                <p class="small-heading">YOUR NEXT FAVORITE SCENT</p>
+                <h2>Find Something You Love</h2>
+                <p>
+                    Browse our fragrance collection and find a scent
+                    for every mood, occasion, and personality.
+                </p>
+            </div>
+
+            <a class="secondary-button" href="products.html">
+                Shop All Fragrances
+            </a>
+
+        </section>
 
     </main>
 
-<!--Link to JavaScript-->
-<script src="theme.js"></script>
+    <!--The website footer-->
+    <footer class="site-footer">
+        <p>&copy; 2026 Ruby's Fragrance. All Rights Reserved.</p>
+    </footer>
+
+    <!--Link to JavaScript-->
+    <script src="theme.js"></script>
+
 </body>
 </html>

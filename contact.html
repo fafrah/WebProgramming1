@@ -1,7 +1,7 @@
 <!--
 Farhiya Afrah
-Contact Page - Under Construction
-10/8/26
+Contact Page
+Ruby's Fragrance
 -->
 
 <!DOCTYPE html>
@@ -9,49 +9,107 @@ Contact Page - Under Construction
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!--Link to external stylesheet-->
     <link rel="stylesheet" type="text/css" href="main.css">
-    <title>Coming Soon | Ruby's Fragrance</title>
+
+    <title>Contact Us | Ruby's Fragrance</title>
 </head>
 <body>
 
-    <!--The title heading-->
-    <h1>Ruby's Fragrance</h1>
+    <!--The website header-->
+    <header class="site-header">
 
-    <!--Navigation-->
-    <nav>
-        <h2>Navigation</h2>
+        <!--The website title-->
+        <a class="site-logo" href="index.html">Ruby's Fragrance</a>
 
-        <a href="index.html">Home</a>
-        <a href="about.html">About Us</a>
-        <a href="products.html">Products</a>
-        <a href="contact.html">Contact</a>
-        <!--Dark mode button-->
-        <button id="theme_toggler">☾ Dark Mode</button>
-    </nav>
+        <!--Navigation to the other pages-->
+        <nav class="main-nav">
+            <a href="index.html">Home</a>
+            <a href="about.html">About Us</a>
+            <a href="products.html">Shop Fragrances</a>
+            <a class="active" href="contact.html">Contact</a>
+            <a href="/register.html">Register</a>
+            <a href="/login.html">Login</a>
+            <a href="/profile">My Profile</a>
+            <a href="/dashboard.html">Manage Posts</a>
 
-    <!--Main content-->
-    <main class="coming-soon">
+            <!--Dark mode button-->
+            <button id="theme_toggler">☾</button>
+        </nav>
 
-        <h2>Something Beautiful Is Coming...</h2>
+    </header>
 
-        <p class="perfume-icon">&#10047;</p>
+    <!--The main content-->
+    <main class="contact-page">
 
-        <h3>Our Contact Page Is Under Construction!</h3>
+        <!--The contact page introduction-->
+        <section class="page-banner">
+            <p class="small-heading">WE WOULD LOVE TO HEAR FROM YOU</p>
+            <h1>Get in Touch</h1>
 
-        <p>
-            We're working on something special just for you.
-            Our collection is still being prepared, but we can't
-            wait to share it with you!
-        </p>
+            <p>
+                Have a question about Ruby's Fragrance?
+                We would love to hear from you.
+            </p>
+        </section>
 
-        <p class="coming-soon-note">
-            Thank you for your patience!
-        </p>
+        <!--The contact information-->
+        <section class="contact-content">
 
-        <a href="index.html">Back to Home</a>
+            <div class="contact-card">
+                <span class="contact-icon">✉</span>
+
+                <h2>Questions About Our Fragrances?</h2>
+
+                <p>
+                    Interested in learning more about our scents?
+                    Explore our collection to discover the fragrances
+                    we have available.
+                </p>
+
+                <a class="secondary-button" href="products.html">
+                    Browse Fragrances
+                </a>
+            </div>
+
+            <div class="contact-card">
+                <span class="contact-icon">♡</span>
+
+                <h2>Connect With Ruby's</h2>
+
+                <p>
+                    Thank you for visiting Ruby's Fragrance.
+                    We appreciate your interest in our brand and
+                    look forward to helping you find a scent you love.
+                </p>
+
+                <a class="secondary-button" href="about.html">
+                    Learn About Us
+                </a>
+            </div>
+
+        </section>
+
+        <!--The contact page closing message-->
+        <section class="contact-ending">
+            <h2>Every Great Story Starts With a Scent.</h2>
+
+            <p>
+                Discover something new and find a fragrance
+                that makes every moment memorable.
+            </p>
+        </section>
 
     </main>
-<!--Link to JavaScript-->
-<script src="theme.js"></script>
+
+    <!--The website footer-->
+    <footer class="site-footer">
+        <p>&copy; 2026 Ruby's Fragrance. All Rights Reserved.</p>
+    </footer>
+
+    <!--Link to JavaScript-->
+    <script src="theme.js"></script>
+
 </body>
 </html>

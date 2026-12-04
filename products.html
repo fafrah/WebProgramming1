@@ -1,58 +1,159 @@
-<!--
-Farhiya Afrah
-Products Page - Under Construction
-10/8/26
--->
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" type="text/css" href="main.css">
-    <title>Coming Soon | Ruby's Fragrance</title>
+
+    <title>Shop Fragrances | Ruby's Fragrance</title>
+
+    <link rel="stylesheet" href="main.css">
 </head>
+
 <body>
 
-    <!--The title heading-->
-    <h1>Ruby's Fragrance</h1>
+    <!-- navigation bar -->
+    <header class="site-header">
 
-    <!--Navigation-->
-    <nav>
-        <h2>Navigation</h2>
+        <a href="index.html" class="site-logo">
+            Ruby's Fragrance
+        </a>
 
-        <a href="index.html">Home</a>
-        <a href="about.html">About Us</a>
-        <a href="products.html">Products</a>
-        <a href="contact.html">Contact</a>
-        <!--Dark mode button-->
-        <button id="theme_toggler">☾ Dark Mode</button>
-    </nav>
+        <nav class="main-nav">
+            <a href="index.html">Home</a>
+            <a href="about.html">About</a>
+            <a href="products.html" class="active">Shop Fragrances</a>
+            <a href="contact.html">Contact</a>
+            <a href="register.html">Register</a>
+            <a href="login.html">Login</a>
+            <a href="/profile">My Profile</a>
+            <a href="dashboard.html">Manage Posts</a>
+        </nav>
 
-    <!--Main content-->
-    <main class="coming-soon">
+        <button id="theme_toggler" class="theme-button">
+            Dark Mode
+        </button>
 
-        <h2>Something Beautiful Is Coming...</h2>
+    </header>
 
-        <p class="perfume-icon">&#10047;</p>
+    <!-- shop heading -->
+    <main>
 
-        <h3>Our Fragrance Collection Is Under Construction!</h3>
+        <section class="page-banner shop-banner">
+            <p class="small-heading">DISCOVER YOUR SIGNATURE SCENT</p>
 
-        <p>
-            We're working on something special just for you.
-            Our collection is still being prepared, but we can't
-            wait to share it with you!
-        </p>
+            <h1>Our Fragrance Collection</h1>
 
-        <p class="coming-soon-note">
-            Thank you for your patience!
-        </p>
+            <p>
+                Explore fragrances created for every mood, moment,
+                and personality. Find the scent that feels like you.
+            </p>
+        </section>
 
-        <a href="index.html">Back to Home</a>
+        <!-- perfume categories -->
+        <section class="shop-section">
+
+            <div class="shop-heading">
+                <p class="small-heading">FIND YOUR FAVORITE</p>
+                <h2>Explore Our Perfumes</h2>
+
+                <p id="product-count">6 Fragrances</p>
+            </div>
+
+            <!-- category filter buttons -->
+            <div class="product-categories">
+
+                <button class="category-button active" data-category="All">
+                    All
+                </button>
+
+                <button class="category-button" data-category="Floral">
+                    Floral
+                </button>
+
+                <button class="category-button" data-category="Sweet">
+                    Sweet
+                </button>
+
+                <button class="category-button" data-category="Fresh">
+                    Fresh
+                </button>
+
+                <button class="category-button" data-category="Woody">
+                    Woody
+                </button>
+
+            </div>
+
+            <!-- products will appear here -->
+            <div id="product-list" class="product-grid">
+
+            </div>
+
+        </section>
+
+        <!-- shopping cart -->
+        <section class="shopping-cart-section">
+
+            <div class="cart-heading">
+                <p class="small-heading">YOUR SELECTIONS</p>
+                <h2>Your Shopping Cart</h2>
+                <p>Review your selected fragrances before checkout.</p>
+            </div>
+
+            <div class="shopping-cart">
+
+                <div id="cart-items">
+                    <p class="empty-cart">
+                        Your shopping cart is empty.
+                    </p>
+                </div>
+
+                <div class="cart-summary">
+
+                    <h3>
+                        Total:
+                        <span id="cart-total">$0.00</span>
+                    </h3>
+
+                    <button id="checkout-button" class="checkout-button">
+                        Proceed to Checkout
+                    </button>
+
+                    <p id="checkout-message"></p>
+
+                </div>
+
+            </div>
+
+        </section>
 
     </main>
 
-    <!--Link to JavaScript-->
-<script src="theme.js"></script>
+    <!-- footer -->
+    <footer class="site-footer">
+        <h2>Ruby's Fragrance</h2>
+
+        <p>
+            Find your signature scent and make every moment memorable.
+        </p>
+
+        <div class="footer-links">
+            <a href="index.html">Home</a>
+            <a href="about.html">About</a>
+            <a href="products.html">Shop</a>
+            <a href="contact.html">Contact</a>
+        </div>
+
+        <p class="copyright">
+            &copy; 2026 Ruby's Fragrance. All rights reserved.
+        </p>
+    </footer>
+
+    <!-- javascript files -->
+    <script src="theme.js"></script>
+    <script src="cart.js"></script>
+
 </body>
+
 </html>

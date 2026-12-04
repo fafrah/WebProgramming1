@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Dashboard | Ruby's Fragrance</title>
+
+    <link rel="stylesheet" href="main.css">
+    <link rel="stylesheet" href="crud.css">
+</head>
+
+<body class="dashboard-page">
+
+    <!-- navigation bar -->
+    <nav class="crud-nav">
+        <a href="index.html" class="brand">Ruby's Fragrance</a>
+
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="about.html">About</a>
+            <a href="products.html">Shop</a>
+            <a href="/profile">My Profile</a>
+            <a href="create-post.html">Create Post</a>
+            <a href="/logout" class="logout-link">Logout</a>
+        </div>
+    </nav>
+
+    <main class="new-dashboard">
+
+        <!-- welcome section -->
+        <section class="dashboard-welcome">
+            <div>
+                <p class="dashboard-eyebrow">RUBY'S FRAGRANCE</p>
+                <h1>Your Content Studio</h1>
+                <p>
+                    Manage your fragrance posts, share your ideas,
+                    and keep your content organized in one place.
+                </p>
+
+                <a href="create-post.html" class="dashboard-create-button">
+                    + Create New Post
+                </a>
+            </div>
+
+            <div class="dashboard-decoration">
+                <span>R</span>
+                
+            </div>
+        </section>
+
+        <!-- dashboard statistics -->
+        <section class="dashboard-stats">
+
+            <div class="stat-card">
+                <p>TOTAL POSTS</p>
+                <h2 id="post-count">0</h2>
+                <span>Your published content</span>
+            </div>
+
+            <div class="stat-card">
+                <p>CONTENT MANAGEMENT</p>
+                <h2>CREATE</h2>
+                <span>Share something new</span>
+            </div>
+
+            <div class="stat-card">
+                <p>YOUR WORKSPACE</p>
+                <h2>MANAGE</h2>
+                <span>Edit and organize posts</span>
+            </div>
+
+        </section>
+
+        <!-- posts section -->
+        <section class="dashboard-posts">
+
+            <div class="dashboard-posts-heading">
+                <div>
+                    <p class="dashboard-eyebrow">YOUR CONTENT</p>
+                    <h2>My Posts</h2>
+                    <p>View and manage the content you have created.</p>
+                </div>
+
+                <a href="create-post.html" class="dashboard-secondary-button">
+                    Add a Post
+                </a>
+            </div>
+
+            <div id="posts-container" class="new-posts-grid">
+                <p class="dashboard-loading">Loading your posts...</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- footer -->
+    <footer class="crud-footer">
+        <p>Ruby's Fragrance | Your Content Studio</p>
+    </footer>
+
+    <script>
+
+        // gets all posts from the server
+        async function loadPosts() {
+
+            const postsContainer = document.getElementById("posts-container");
+            const postCount = document.getElementById("post-count");
+
+            try {
+
+                // requests posts from the server
+                const response = await fetch("/api/posts");
+
+                // checks whether the user is logged in
+                if (response.status === 401) {
+                    window.location.href = "login.html";
+                    return;
+                }
+
+                const posts = await response.json();
+
+                // displays the total number of posts
+                postCount.textContent = posts.length;
+
+                // checks whether the user has created any posts
+                if (posts.length === 0) {
+
+                    postsContainer.innerHTML = `
+                        <div class="new-empty-posts">
+                            <div class="empty-post-icon">✦</div>
+                            <h3>Your content starts here</h3>
+                            <p>You have not created any posts yet.</p>
+                            <a href="create-post.html" class="dashboard-create-button">
+                                Create Your First Post
+                            </a>
+                        </div>
+                    `;
+
+                    return;
+                }
+
+                // clears the posts container
+                postsContainer.innerHTML = "";
+
+                // displays each post
+                posts.forEach(function(post) {
+
+                    const postCard = document.createElement("article");
+                    postCard.className = "new-post-card";
+
+                    const category = document.createElement("span");
+                    category.className = "new-post-category";
+                    category.textContent = post.category || "Fragrance";
+
+                    const title = document.createElement("h3");
+                    title.textContent = post.title;
+
+                    const content = document.createElement("p");
+                    content.className = "new-post-content";
+                    content.textContent = post.content;
+
+                    const divider = document.createElement("div");
+                    divider.className = "new-post-divider";
+
+                    const details = document.createElement("p");
+                    details.className = "new-post-details";
+                    details.textContent =
+                        "By " + post.author + " | " + post.date;
+
+                    const actions = document.createElement("div");
+                    actions.className = "new-post-actions";
+
+                    // creates the edit button
+                    const editButton = document.createElement("a");
+                    editButton.href =
+                        "/edit-post.html?id=" + encodeURIComponent(post.id);
+                    editButton.className = "new-edit-button";
+                    editButton.textContent = "Edit Post";
+
+                    // creates the delete button
+                    const deleteButton = document.createElement("button");
+                    deleteButton.className = "new-delete-button";
+                    deleteButton.textContent = "Delete";
+
+                    deleteButton.addEventListener("click", function() {
+                        deletePost(post.id);
+                    });
+
+                    // adds the buttons to the post
+                    actions.appendChild(editButton);
+                    actions.appendChild(deleteButton);
+
+                    // adds the post information to the card
+                    postCard.appendChild(category);
+                    postCard.appendChild(title);
+                    postCard.appendChild(content);
+                    postCard.appendChild(divider);
+                    postCard.appendChild(details);
+                    postCard.appendChild(actions);
+
+                    postsContainer.appendChild(postCard);
+
+                });
+
+            } catch (error) {
+
+                postCount.textContent = "0";
+                postsContainer.textContent =
+                    "There was a problem loading your posts.";
+
+                console.log(error);
+            }
+        }
+
+        // deletes a post
+        async function deletePost(postId) {
+
+            // asks the user to confirm deletion
+            const confirmDelete = confirm(
+                "Are you sure you want to delete this post?"
+            );
+
+            if (!confirmDelete) {
+                return;
+            }
+
+            try {
+
+                // sends the post id to the server
+                const response = await fetch("/delete-post", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: new URLSearchParams({
+                        id: postId
+                    })
+                });
+
+                const result = await response.json();
+
+                alert(result.message);
+
+                // reloads the posts after deletion
+                if (response.ok) {
+                    loadPosts();
+                }
+
+            } catch (error) {
+
+                alert("Unable to delete the post.");
+                console.log(error);
+            }
+        }
+
+        // loads posts when the page opens
+        loadPosts();
+
+    </script>
+
+</body>
+</html>

@@ -4,314 +4,582 @@ const fs = require("fs");
 const path = require("path");
 const querystring = require("querystring");
 const crypto = require("crypto");
+const util = require("util");
 
-// storing registered users
-const users = [];
+// importing the database connection
+const connection = require("./db");
+
+// allowing password hashing to use async and await
+const scrypt = util.promisify(crypto.scrypt);
 
 // storing active user sessions
 const sessions = {};
 
 // gets the session id from the browser cookie
 function getSession(req) {
-
-    // gets the cookies sent by the browser
     const cookies = req.headers.cookie || "";
 
-    // looks for the session id cookie
     const sessionCookie = cookies
-        .split("; ")
-        .find(cookie => cookie.startsWith("sessionId="));
+        .split(";")
+        .find(cookie => cookie.trim().startsWith("sessionId="));
 
-    // returns the session id if one exists
-    if (sessionCookie) {
-        return sessionCookie.split("=")[1];
+    if (!sessionCookie) {
+        return null;
     }
 
-    return null;
+    const sessionId = sessionCookie.split("=")[1];
+
+    return sessions[sessionId] || null;
 }
 
-// creates web server
-const server = http.createServer((req, res) => {
-
-    // gets the requested url without any query parameters
-    const requestedUrl = new URL(req.url, "http://localhost").pathname;
-
-    // gets the current session id
-    const sessionId = getSession(req);
-
-    // gets the logged in user from the session
-    const currentUser = sessions[sessionId];
-
-    // handles the register form
-    if (req.method === "POST" && requestedUrl === "/register") {
-
-        // collects info
+// reads the information sent by an HTML form
+function getFormData(req) {
+    return new Promise((resolve, reject) => {
         let body = "";
 
-        req.on("data", (chunk) => {
-            body += chunk;
+        req.on("data", chunk => {
+            body += chunk.toString();
         });
 
         req.on("end", () => {
-
-            // converts the form data to an object
-            const formData = querystring.parse(body);
-
-            // gets the username, email, and password
-            const username = formData.username;
-            const email = formData.email;
-            const password = formData.password;
-
-            // checks whether all fields have been filled in
-            if (!username || !email || !password) {
-                res.writeHead(400, { "Content-Type": "text/html" });
-                return res.end(`
-                    <h1>Registration Failed</h1>
-                    <p>Please fill in all fields.</p>
-                    <a href="/register.html">Go back to registration</a>
-                `);
-            }
-
-            // checks whether user exists
-            const existingUser = users.find(
-                user => user.username === username
-            );
-
-            // stops registering if user already exists
-            if (existingUser) {
-                res.writeHead(200, { "Content-Type": "text/html" });
-                return res.end(`
-                    <h1>Registration Failed</h1>
-                    <p>This username is already registered.</p>
-                    <a href="/login.html">Go to login page</a>
-                `);
-            }
-
-            // saves users info
-            users.push({ username, email, password });
-
-            // success message for registering
-            res.writeHead(200, { "Content-Type": "text/html" });
-            res.end(`
-                <h1>You have successfully registered</h1>
-                <a href="/login.html">Go to login page</a>
-            `);
+            resolve(querystring.parse(body));
         });
 
-        return;
+        req.on("error", error => {
+            reject(error);
+        });
+    });
+}
+
+// creates a password hash
+async function hashPassword(password) {
+    const salt = crypto.randomBytes(16).toString("hex");
+    const hashedPassword = await scrypt(password, salt, 64);
+
+    return salt + ":" + hashedPassword.toString("hex");
+}
+
+// checks whether the entered password matches the saved password
+async function checkPassword(password, savedPassword) {
+    if (!savedPassword || !savedPassword.includes(":")) {
+        return false;
     }
 
-    // handles the login form
-    else if (req.method === "POST" && requestedUrl === "/login") {
+    const parts = savedPassword.split(":");
+    const salt = parts[0];
+    const savedHash = parts[1];
 
-        // collects the login info sent over
-        let body = "";
+    const enteredHash = await scrypt(password, salt, 64);
+    const savedHashBuffer = Buffer.from(savedHash, "hex");
 
-        req.on("data", (chunk) => {
-            body += chunk;
+    return savedHashBuffer.length === enteredHash.length &&
+        crypto.timingSafeEqual(savedHashBuffer, enteredHash);
+}
+
+// sends a JSON response
+function sendJson(res, statusCode, data) {
+    res.writeHead(statusCode, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+    });
+
+    res.end(JSON.stringify(data));
+}
+
+// sends an HTML response
+function sendHtml(res, statusCode, html) {
+    res.writeHead(statusCode, {
+        "Content-Type": "text/html"
+    });
+
+    res.end(html);
+}
+
+// prevents user content from being treated as HTML
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const characters = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
+
+        return characters[character];
+    });
+}
+
+// checks whether a user is logged in
+function requireLogin(req, res) {
+    const currentUser = getSession(req);
+
+    if (!currentUser) {
+        sendJson(res, 401, {
+            success: false,
+            message: "You must log in first."
         });
 
-        req.on("end", () => {
+        return null;
+    }
 
-            // takes the submitted info and makes it an object
-            const formData = querystring.parse(body);
+    return currentUser;
+}
 
-            // gets the username and password
-            const username = formData.username;
-            const password = formData.password;
+// creates the web server
+const server = http.createServer(async (req, res) => {
+    try {
+        // gets the requested URL without query parameters
+        const requestedUrl = new URL(
+            req.url,
+            "http://localhost"
+        );
 
-            // looks for a user with a matching username and password
-            const foundUser = users.find(
-                user =>
-                    user.username === username &&
-                    user.password === password
+        const pathname = requestedUrl.pathname;
+
+        // gets the current logged-in user
+        const currentUser = getSession(req);
+
+        // registers a new user
+        if (req.method === "POST" && pathname === "/register") {
+            const formData = await getFormData(req);
+
+            const name = (formData.username || formData.name || "").trim();
+            const email = (formData.email || "").trim().toLowerCase();
+            const password = formData.password || "";
+
+            if (!name || !email || !password) {
+                return sendHtml(res, 400,
+                    "Please fill in all registration fields."
+                );
+            }
+
+            if (password.length < 6) {
+                return sendHtml(res, 400,
+                    "Your password must contain at least 6 characters."
+                );
+            }
+
+            // checks whether the email is already registered
+            const [existingUsers] = await connection.query(
+                "SELECT id FROM users WHERE email = ?",
+                [email]
             );
 
-            // checks whether the login information is correct
-            if (foundUser) {
+            if (existingUsers.length > 0) {
+                return sendHtml(res, 409,
+                    "This email is already registered. <a href='/login.html'>Log in</a>"
+                );
+            }
 
-                // creates a unique session id
-                const newSessionId = crypto.randomUUID();
+            // securely hashes the user's password
+            const hashedPassword = await hashPassword(password);
 
-                // stores the username in the session
-                sessions[newSessionId] = foundUser.username;
+            // stores the new user in the database
+            await connection.query(
+                "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
+                [name, email, hashedPassword]
+            );
 
-                // sends the session id to the browser as a cookie
+            return sendHtml(res, 201,
+                "You have successfully registered! <a href='/login.html'>Log in here</a>."
+            );
+        }
+
+        // logs in an existing user
+        else if (req.method === "POST" && pathname === "/login") {
+            const formData = await getFormData(req);
+
+            const loginName = (
+                formData.username ||
+                formData.name ||
+                formData.email ||
+                ""
+            ).trim();
+
+            const password = formData.password || "";
+
+            if (!loginName || !password) {
+                return sendHtml(res, 400,
+                    "Please enter your login information."
+                );
+            }
+
+            // finds the user by name or email
+            const [users] = await connection.query(
+                "SELECT * FROM users WHERE name = ? OR email = ?",
+                [loginName, loginName.toLowerCase()]
+            );
+
+            if (users.length === 0) {
+                return sendHtml(res, 401,
+                    "Login credentials were incorrect. <a href='/login.html'>Try again</a>."
+                );
+            }
+
+            const user = users[0];
+
+            // checks the entered password
+            const passwordIsCorrect = await checkPassword(
+                password,
+                user.password
+            );
+
+            if (!passwordIsCorrect) {
+                return sendHtml(res, 401,
+                    "Login credentials were incorrect. <a href='/login.html'>Try again</a>."
+                );
+            }
+
+            // creates a new session for the logged-in user
+            const newSessionId = crypto.randomUUID();
+
+            sessions[newSessionId] = {
+                id: user.id,
+                name: user.name,
+                email: user.email
+            };
+
+            // saves the session id in a browser session cookie
+            res.writeHead(302, {
+                "Set-Cookie":
+                    `sessionId=${newSessionId}; HttpOnly; Path=/; SameSite=Lax`,
+                "Location": "/index.html"
+            });
+
+            return res.end();
+        }
+
+        // displays the user's profile
+        else if (req.method === "GET" && pathname === "/profile") {
+            if (!currentUser) {
                 res.writeHead(302, {
-                    "Set-Cookie": `sessionId=${newSessionId}; HttpOnly; Path=/; SameSite=Lax`,
-                    "Location": "/profile"
+                    "Location": "/login.html"
                 });
 
-                // sends the user to their profile page
-                res.end();
-
-            } else {
-
-                // displays an error if login information is incorrect
-                res.writeHead(401, { "Content-Type": "text/html" });
-
-                res.end(`
-                    <h1>The login credentials are incorrect</h1>
-                    <a href="/login.html">Try logging in again</a>
-                `);
+                return res.end();
             }
-        });
 
-        return;
-    }
+            const profileHtml = `
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>My Profile | Ruby's Fragrance</title>
+                    <link rel="stylesheet" href="/main.css">
+                    <link rel="stylesheet" href="/crud.css">
+                </head>
 
-    // displays the profile page
-    else if (req.method === "GET" && requestedUrl === "/profile") {
+                <body>
+                    <header class="site-header">
+                        <a href="/index.html" class="site-logo">Ruby's Fragrance</a>
 
-        // checks whether the user has an active session
-        if (!currentUser) {
+                        <nav class="main-nav">
+                            <a href="/index.html">Home</a>
+                            <a href="/about.html">About Us</a>
+                            <a href="/products.html">Shop Fragrances</a>
+                            <a href="/contact.html">Contact</a>
+                            <a href="/dashboard.html">Manage Posts</a>
+                            <a href="/profile">My Profile</a>
+                            <a href="/logout">Log Out</a>
+                        </nav>
+                    </header>
+
+                    <main class="profile-container">
+                        <section class="profile-card">
+                            <p>MY ACCOUNT</p>
+                            <h1>Welcome, ${escapeHtml(currentUser.name)}!</h1>
+                            <p>You are currently logged in.</p>
+
+                            <div class="profile-details">
+                                <p><strong>Name:</strong> ${escapeHtml(currentUser.name)}</p>
+                                <p><strong>Email:</strong> ${escapeHtml(currentUser.email)}</p>
+                            </div>
+
+                            <a href="/dashboard.html">Manage Your Posts</a>
+                            <a href="/logout">Log Out</a>
+                        </section>
+                    </main>
+                </body>
+                </html>
+            `;
+
+            res.writeHead(200, {
+                "Content-Type": "text/html",
+                "Cache-Control": "no-store"
+            });
+
+            return res.end(profileHtml);
+        }
+
+        // logs out the current user
+        else if (req.method === "GET" && pathname === "/logout") {
+            const cookies = req.headers.cookie || "";
+
+            const sessionCookie = cookies
+                .split(";")
+                .find(cookie => cookie.trim().startsWith("sessionId="));
+
+            if (sessionCookie) {
+                const sessionId = sessionCookie.split("=")[1];
+
+                // destroys the user's active session
+                delete sessions[sessionId];
+            }
+
+            // removes the session cookie from the browser
             res.writeHead(302, {
+                "Set-Cookie":
+                    "sessionId=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax",
                 "Location": "/login.html"
             });
 
             return res.end();
         }
 
-        // displays the username stored in the session
-        res.writeHead(200, { "Content-Type": "text/html" });
+        // reads all posts from the database
+        else if (req.method === "GET" && pathname === "/api/posts") {
+            const loggedInUser = requireLogin(req, res);
 
-        res.end(`
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>My Profile | Ruby's Fragrance</title>
-            </head>
-            <body>
-                <h1>My Profile</h1>
-
-                <h2>Welcome back, ${escapeHtml(currentUser)}!</h2>
-
-                <p>You are currently logged in.</p>
-
-                <a href="/index.html">Return to Home</a>
-
-                <br><br>
-
-                <a href="/logout">Logout</a>
-            </body>
-            </html>
-        `);
-
-        return;
-    }
-
-    // handles user logout
-    else if (req.method === "GET" && requestedUrl === "/logout") {
-
-        // checks whether the user has an active session
-        if (sessionId && sessions[sessionId]) {
-
-            // destroys the user's session
-            delete sessions[sessionId];
-        }
-
-        // removes the session cookie from the browser
-        res.writeHead(302, {
-            "Set-Cookie": "sessionId=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax",
-            "Location": "/login.html"
-        });
-
-        // sends the user back to the login page
-        res.end();
-
-        return;
-    }
-
-    // displays website pages, css files, and images
-    else if (req.method === "GET") {
-
-        // opens the homepage when visiting the website address
-        let fileName = requestedUrl;
-
-        if (fileName === "/") {
-            fileName = "/index.html";
-        }
-
-        // finds the requested file inside the website folder
-        const filePath = path.resolve(
-            __dirname,
-            "." + decodeURIComponent(fileName)
-        );
-
-        // prevents access to files outside the website folder
-        if (
-            filePath !== __dirname &&
-            !filePath.startsWith(__dirname + path.sep)
-        ) {
-            res.writeHead(403, { "Content-Type": "text/html" });
-            return res.end("<h1>Access denied</h1>");
-        }
-
-        // reads the requested file
-        fs.readFile(filePath, (err, data) => {
-
-            // displays a message if the file cannot be found
-            if (err) {
-                res.writeHead(404, { "Content-Type": "text/html" });
-                return res.end(`
-                    <h1>Page not found</h1>
-                    <a href="/index.html">Return to Ruby's Fragrance</a>
-                `);
+            if (!loggedInUser) {
+                return;
             }
 
-            // identifies the type of file being opened
-            const extension = path.extname(filePath).toLowerCase();
+            const [posts] = await connection.query(
+                `SELECT id, title, category, content, author,
+                        DATE_FORMAT(date_created, '%m/%d/%Y %h:%i %p') AS date
+                 FROM posts
+                 ORDER BY date_created DESC`
+            );
 
-            // sets the content type for the browser
-            let contentType = "text/plain";
+            return sendJson(res, 200, posts);
+        }
 
-            if (extension === ".html") {
-                contentType = "text/html";
-            } else if (extension === ".css") {
-                contentType = "text/css";
-            } else if (extension === ".js") {
-                contentType = "text/javascript";
-            } else if (extension === ".jpg" || extension === ".jpeg") {
-                contentType = "image/jpeg";
-            } else if (extension === ".png") {
-                contentType = "image/png";
-            } else if (extension === ".gif") {
-                contentType = "image/gif";
-            } else if (extension === ".svg") {
-                contentType = "image/svg+xml";
-            } else if (extension === ".webp") {
-                contentType = "image/webp";
-            } else if (extension === ".ico") {
-                contentType = "image/x-icon";
+        // creates a new post
+        else if (req.method === "POST" && pathname === "/create-post") {
+            const loggedInUser = requireLogin(req, res);
+
+            if (!loggedInUser) {
+                return;
             }
 
-            // sends the requested file to the browser
-            res.writeHead(200, { "Content-Type": contentType });
-            res.end(data);
-        });
+            const formData = await getFormData(req);
 
-        return;
-    }
+            const title = (formData.title || "").trim();
+            const category = (formData.category || "").trim();
+            const content = (formData.content || "").trim();
 
-    // displays a message if the request method is not supported
-    else {
-        res.writeHead(405, { "Content-Type": "text/html" });
-        res.end("<h1>Method not allowed</h1>");
+            if (!title || !category || !content) {
+                return sendJson(res, 400, {
+                    success: false,
+                    message: "Please fill in all fields."
+                });
+            }
+
+            // saves the new post in MySQL
+            await connection.query(
+                `INSERT INTO posts
+                 (title, category, content, author, user_id)
+                 VALUES (?, ?, ?, ?, ?)`,
+                [
+                    title,
+                    category,
+                    content,
+                    loggedInUser.name,
+                    loggedInUser.id
+                ]
+            );
+
+            return sendJson(res, 201, {
+                success: true,
+                message: "Your post was created successfully."
+            });
+        }
+
+        // updates an existing post
+        else if (req.method === "POST" && pathname === "/update-post") {
+            const loggedInUser = requireLogin(req, res);
+
+            if (!loggedInUser) {
+                return;
+            }
+
+            const formData = await getFormData(req);
+
+            const id = Number(formData.id);
+            const title = (formData.title || "").trim();
+            const category = (formData.category || "").trim();
+            const content = (formData.content || "").trim();
+
+            if (!id || !title || !category || !content) {
+                return sendJson(res, 400, {
+                    success: false,
+                    message: "Please fill in all fields."
+                });
+            }
+
+            // checks that the post belongs to the logged-in user
+            const [result] = await connection.query(
+                `UPDATE posts
+                 SET title = ?, category = ?, content = ?
+                 WHERE id = ? AND user_id = ?`,
+                [
+                    title,
+                    category,
+                    content,
+                    id,
+                    loggedInUser.id
+                ]
+            );
+
+            if (result.affectedRows === 0) {
+                return sendJson(res, 404, {
+                    success: false,
+                    message: "Post not found or you do not have permission to edit it."
+                });
+            }
+
+            return sendJson(res, 200, {
+                success: true,
+                message: "Your post was updated successfully."
+            });
+        }
+
+        // deletes an existing post
+        else if (req.method === "POST" && pathname === "/delete-post") {
+            const loggedInUser = requireLogin(req, res);
+
+            if (!loggedInUser) {
+                return;
+            }
+
+            const formData = await getFormData(req);
+            const id = Number(formData.id);
+
+            if (!id) {
+                return sendJson(res, 400, {
+                    success: false,
+                    message: "A valid post ID is required."
+                });
+            }
+
+            // only allows the author to delete their own post
+            const [result] = await connection.query(
+                "DELETE FROM posts WHERE id = ? AND user_id = ?",
+                [id, loggedInUser.id]
+            );
+
+            if (result.affectedRows === 0) {
+                return sendJson(res, 404, {
+                    success: false,
+                    message: "Post not found or you do not have permission to delete it."
+                });
+            }
+
+            return sendJson(res, 200, {
+                success: true,
+                message: "Your post was deleted successfully."
+            });
+        }
+
+        // displays the requested website file
+        else if (req.method === "GET") {
+
+            // checks whether the user is logged in before opening protected pages
+            if (
+                [
+                    "/dashboard.html",
+                    "/create-post.html",
+                    "/edit-post.html"
+                ].includes(pathname) &&
+                !currentUser
+            ) {
+                res.writeHead(302, {
+                    "Location": "/login.html"
+                });
+
+                return res.end();
+            }
+
+            // finds the requested website file
+            let filePath = pathname === "/"
+                ? path.join(__dirname, "index.html")
+                : path.resolve(__dirname, "." + decodeURIComponent(pathname));
+
+            // prevents access to files that should not be public
+            const safeRoot = path.resolve(__dirname) + path.sep;
+
+            if (
+                !filePath.startsWith(safeRoot) ||
+                [
+                    "server.js",
+                    "db.js",
+                    "package.json",
+                    "package-lock.json"
+                ].includes(path.basename(filePath))
+            ) {
+                res.writeHead(403);
+                return res.end("Access denied.");
+            }
+
+            fs.readFile(filePath, (error, content) => {
+                if (error) {
+                    res.writeHead(404, {
+                        "Content-Type": "text/plain"
+                    });
+
+                    return res.end("Page not found.");
+                }
+
+                // sets the correct content type for the file
+                const extension = path.extname(filePath).toLowerCase();
+
+                const contentTypes = {
+                    ".html": "text/html",
+                    ".css": "text/css",
+                    ".js": "text/javascript",
+                    ".json": "application/json",
+                    ".png": "image/png",
+                    ".jpg": "image/jpeg",
+                    ".jpeg": "image/jpeg",
+                    ".gif": "image/gif",
+                    ".svg": "image/svg+xml",
+                    ".webp": "image/webp"
+                };
+
+                res.writeHead(200, {
+                    "Content-Type":
+                        contentTypes[extension] || "application/octet-stream"
+                });
+
+                res.end(content);
+            });
+
+            return;
+        }
+
+        // handles requests that do not match a route
+        else {
+            res.writeHead(404);
+            return res.end("Page not found.");
+        }
+
+    } catch (error) {
+        console.log("Server error:", error);
+
+        if (!res.headersSent) {
+            sendJson(res, 500, {
+                success: false,
+                message: "Something went wrong on the server."
+            });
+        } else {
+            res.end();
+        }
     }
 });
 
-// escapes special characters before displaying a username in HTML
-function escapeHtml(text) {
-    return String(text).replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[character]);
-}
-
-// server starts at port 3000
+// starts the server on port 3000
 server.listen(3000, () => {
     console.log("Ruby's Fragrance is running at http://localhost:3000");
 });

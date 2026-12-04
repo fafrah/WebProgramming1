@@ -1,32 +1,36 @@
+// importing mysql2 to connect to the database
+const mysql = require("mysql2/promise");
 
-const mysql = require('mysql2');
-
-const connection = mysql.createConnection({
-    host: 'localhost',
+// connecting to the website database
+const connection = mysql.createPool({
+    host: "localhost",
     port: 3306,
-    user: 'root',
-    password: '1Orange@',
-    database: 'website_db'
+    user: "root",
+    password: "1Orange@",
+    database: "website_db",
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0
 });
 
-connection.connect((err) => {
-    if (err) {
-        console.log('Connection failed:', err.message);
-        return;
-    }
+// checking whether the database connection works
+async function testConnection() {
+    try {
+        const [results] = await connection.query("SELECT * FROM users");
 
-    console.log('Connected to MySQL successfully!');
-
-    connection.query('SELECT * FROM users', (err, results) => {
-        if (err) {
-            console.log('Query failed:', err.message);
-            connection.end();
-            return;
-        }
-
-        console.log('Users in the database:');
+        console.log("Connected to MySQL successfully!");
+        console.log("Users in the database:");
         console.table(results);
 
-        connection.end();
-    });
-});
+    } catch (error) {
+        console.log("Database connection failed:", error.message);
+    }
+}
+
+// allowing server.js to use the database connection
+module.exports = connection;
+
+// testing the connection when db.js is run directly
+if (require.main === module) {
+    testConnection();
+}

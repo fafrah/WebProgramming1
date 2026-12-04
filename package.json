@@ -19,6 +19,6 @@
   },
   "homepage": "https://github.com/fafrah/WebProgramming1#readme",
   "dependencies": {
-    "mysql2": "^3.24.6"
+    "mysql2": "^3.26.1"
   }
 }

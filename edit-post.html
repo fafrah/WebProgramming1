@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Post | Ruby's Fragrance</title>
+
+    <!-- connects the page to the css files -->
+    <link rel="stylesheet" href="main.css">
+    <link rel="stylesheet" href="crud.css">
+</head>
+
+<body>
+
+    <!-- page navigation -->
+    <nav class="crud-nav">
+        <a href="/index.html" class="brand">Ruby's Fragrance</a>
+
+        <div class="nav-links">
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/logout" class="logout-link">Logout</a>
+        </div>
+    </nav>
+
+    <!-- edit post form -->
+    <main class="form-container">
+
+        <section class="form-card">
+
+            <p class="small-heading">UPDATE YOUR CONTENT</p>
+
+            <h1>Edit Post</h1>
+
+            <p class="form-description">
+                Make changes to your existing fragrance post.
+            </p>
+
+            <form id="edit-form">
+
+                <!-- post title -->
+                <label for="title">Post Title</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    maxlength="150"
+                    required
+                >
+
+                <!-- post category -->
+                <label for="category">Category</label>
+                <select id="category" name="category" required>
+                    <option value="">Choose a category</option>
+                    <option value="Perfume Review">Perfume Review</option>
+                    <option value="Fragrance Tips">Fragrance Tips</option>
+                    <option value="Recommendations">Recommendations</option>
+                    <option value="New Arrivals">New Arrivals</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <!-- post content -->
+                <label for="content">Post Content</label>
+                <textarea
+                    id="content"
+                    name="content"
+                    rows="8"
+                    maxlength="5000"
+                    required
+                ></textarea>
+
+                <!-- saves the changes -->
+                <button type="submit" class="crud-button" id="save-button">
+                    Save Changes
+                </button>
+
+                <p id="message" class="form-message"></p>
+
+            </form>
+
+            <a href="/dashboard.html" class="back-link">
+                Back to Dashboard
+            </a>
+
+        </section>
+
+    </main>
+
+    <script>
+
+        // gets the edit form
+        const editForm = document.getElementById("edit-form");
+
+        // gets the message area
+        const message = document.getElementById("message");
+
+        // gets the save button
+        const saveButton = document.getElementById("save-button");
+
+        // gets the post id from the page address
+        const urlParameters = new URLSearchParams(window.location.search);
+
+        const postId = urlParameters.get("id");
+
+        // displays a message on the page
+        function showMessage(text) {
+            message.textContent = text;
+        }
+
+        // loads the selected post
+        async function loadPost() {
+
+            // checks whether a post id exists
+            if (!postId) {
+                showMessage("No post was selected.");
+                editForm.style.display = "none";
+                return;
+            }
+
+            try {
+
+                // requests the saved posts from the server
+                const response = await fetch("/api/posts");
+
+                // checks whether the user is logged in
+                if (response.status === 401) {
+                    window.location.href = "/login.html";
+                    return;
+                }
+
+                // checks whether the server returned an error
+                if (!response.ok) {
+                    throw new Error("Could not retrieve posts.");
+                }
+
+                // converts the response into an array
+                const posts = await response.json();
+
+                // looks for the selected post using its ID
+                const post = posts.find(function(item) {
+                    return String(item.id) === String(postId);
+                });
+
+                // checks whether the post exists
+                if (!post) {
+                    showMessage("Post not found. Make sure you selected one of your own posts.");
+                    editForm.style.display = "none";
+                    return;
+                }
+
+                // fills in the existing post information
+                document.getElementById("title").value = post.title;
+                document.getElementById("category").value = post.category;
+                document.getElementById("content").value = post.content;
+
+                // allows the user to edit the post
+                editForm.style.display = "block";
+
+            } catch (error) {
+
+                // displays an error if the post cannot load
+                console.log(error);
+                showMessage("Unable to load this post. Please try again.");
+            }
+        }
+
+        // handles saving the updated post
+        editForm.addEventListener("submit", async function(event) {
+
+            // stops the page from refreshing
+            event.preventDefault();
+
+            // checks whether a post id exists
+            if (!postId) {
+                showMessage("No post was selected.");
+                return;
+            }
+
+            // gets the information entered into the form
+            const formData = new FormData(editForm);
+
+            // adds the post id to the form information
+            formData.append("id", postId);
+
+            // prevents multiple submissions
+            saveButton.disabled = true;
+            saveButton.textContent = "Saving Changes...";
+
+            try {
+
+                // sends the updated information to the server
+                const response = await fetch("/update-post", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: new URLSearchParams(formData)
+                });
+
+                // gets the server response
+                const result = await response.json();
+
+                // checks whether the user is logged in
+                if (response.status === 401) {
+                    window.location.href = "/login.html";
+                    return;
+                }
+
+                // displays the result
+                showMessage(result.message || "Unable to update the post.");
+
+                // returns to dashboard after saving
+                if (response.ok) {
+                    saveButton.textContent = "Changes Saved!";
+
+                    setTimeout(function() {
+                        window.location.href = "/dashboard.html";
+                    }, 1000);
+                } else {
+                    saveButton.disabled = false;
+                    saveButton.textContent = "Save Changes";
+                }
+
+            } catch (error) {
+
+                // displays an error if the post cannot update
+                console.log(error);
+                showMessage("Something went wrong. Please try again.");
+
+                saveButton.disabled = false;
+                saveButton.textContent = "Save Changes";
+            }
+        });
+
+        // loads the post when the page opens
+        loadPost();
+
+    </script>
+
+</body>
+</html>

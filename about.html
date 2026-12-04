@@ -1,73 +1,134 @@
-<!--
-Farhiya Afrah
-About Us Page + Layout
-9/12/26
--->
-
-<!--Boilerplate provided by VSCode-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <!--Link to external stylesheet-->
     <link rel="stylesheet" type="text/css" href="main.css">
-    <title>About Us</title>
+
+    <title>About Us | Ruby's Fragrance</title>
 </head>
 <body>
-    <!--The title heading-->
-    <h1>Ruby's Fragrance</h1>
-    
-    <!--Navigation to the other sites-->
-    <nav>
-            <h2>Navigation</h2>
 
+    <!--The website header-->
+    <header class="site-header">
+
+        <!--The website title-->
+        <a class="site-logo" href="index.html">Ruby's Fragrance</a>
+
+        <!--Navigation to the other pages-->
+        <nav class="main-nav">
             <a href="index.html">Home</a>
-            <a href="about.html">About Us</a>
-            <a href="products.html">Products</a>
+            <a class="active" href="about.html">About Us</a>
+            <a href="products.html">Shop Fragrances</a>
             <a href="contact.html">Contact</a>
+            <a href="/register.html">Register</a>
+            <a href="/login.html">Login</a>
+            <a href="/profile">My Profile</a>
+            <a href="/dashboard.html">Manage Posts</a>
+
             <!--Dark mode button-->
-            <button id="theme_toggler">☾ Dark Mode</button>
+            <button id="theme_toggler">☾</button>
         </nav>
+
+    </header>
+
     <!--The main content-->
-    <main>
-    <!--The second heading-->
-    <h2>About Us</h2>
-    <!--A horizontal line-->
-    <hr>
-    <br>
-    <h3>Our Philosophy</h3>
-    <!--The first paragraph-->
-    <p>Here at Ruby's Fragrance we pride ourselves in providing our
-     clients with high quality scents that transcend time and space. 
-     We are dedicated to making fragrances that remind you of a moment
-     in time that you are fond of. Our founder, started this journey
-     to bring the lovely scents of the past to the present. 
-     At Ruby's Fragrance we believe that fragrance is more that just
-     a scent, you can express who you are and create lasting memories.
-    </p>
-    <h3>What Makes Us Unique...</h3>
-    <!--The second paragraph-->
-    <p>
-        All of our scents are timeless and personal just for you. Each
-        fragrance was developed with the best quality ingredients to
-        ensure that our patrons only have the best. We truly believe
-        in finding your signature scent. Whether you prefer a more subtle
-        and fresh scent or a warm and heavier scent, you will be able to find
-        your very own scent here!
-    </p>
+    <main class="about-page">
 
-    <!--The third paragraph-->
-    <h3>Quality and Craftmanship</h3>
-    <p>
-        We are commited to creating the best smelling fragrances that balance
-        craftmanship and creativity. Our scents are carefully blended to create 
-        distinctive fragrance experiences while maintaining the attention 
-        to detail that makes every bottle special.
-    </p>
+        <!--The about page introduction-->
+        <section class="page-banner">
+            <p class="small-heading">OUR STORY</p>
+            <h1>About Ruby's Fragrance</h1>
+            <p>
+                Every fragrance has a story. We are here to help you
+                discover yours.
+            </p>
+        </section>
 
-</main>
-<!--Link to JavaScript-->
-<script src="theme.js"></script>
+        <!--The about us information-->
+        <section class="about-content">
+
+            <!--The philosophy section-->
+            <div class="about-section">
+                <p class="small-heading">WHAT WE BELIEVE</p>
+                <h2>Our Philosophy</h2>
+
+                <p>
+                    Here at Ruby's Fragrance we pride ourselves in providing
+                    our clients with high quality scents that transcend time
+                    and space. We are dedicated to making fragrances that
+                    remind you of a moment in time that you are fond of.
+                    Our founder started this journey to bring the lovely
+                    scents of the past to the present.
+                </p>
+
+                <p>
+                    At Ruby's Fragrance we believe that fragrance is more
+                    than just a scent. You can express who you are and
+                    create lasting memories.
+                </p>
+            </div>
+
+            <!--The uniqueness section-->
+            <div class="about-section">
+                <p class="small-heading">THE RUBY'S DIFFERENCE</p>
+                <h2>What Makes Us Unique</h2>
+
+                <p>
+                    All of our scents are timeless and personal just for you.
+                    Each fragrance is developed with quality ingredients to
+                    give our customers a memorable experience.
+                </p>
+
+                <p>
+                    We truly believe in finding your signature scent.
+                    Whether you prefer a more subtle and fresh scent or a
+                    warm and heavier scent, you will be able to find a
+                    fragrance that feels like your own.
+                </p>
+            </div>
+
+            <!--The quality section-->
+            <div class="about-section">
+                <p class="small-heading">MADE WITH CARE</p>
+                <h2>Quality and Craftsmanship</h2>
+
+                <p>
+                    We are committed to creating beautiful fragrances that
+                    balance craftsmanship and creativity. Our scents are
+                    carefully blended to create distinctive fragrance
+                    experiences while maintaining the attention to detail
+                    that makes every bottle special.
+                </p>
+            </div>
+
+        </section>
+
+        <!--The about page closing section-->
+        <section class="about-ending">
+            <h2>Find the Scent That Feels Like You.</h2>
+
+            <p>
+                Explore our collection and discover your next favorite
+                fragrance.
+            </p>
+
+            <a class="primary-button" href="products.html">
+                Explore Our Collection
+            </a>
+        </section>
+
+    </main>
+
+    <!--The website footer-->
+    <footer class="site-footer">
+        <p>&copy; 2026 Ruby's Fragrance. All Rights Reserved.</p>
+    </footer>
+
+    <!--Link to JavaScript-->
+    <script src="theme.js"></script>
+
 </body>
-</html> 
+</html>
